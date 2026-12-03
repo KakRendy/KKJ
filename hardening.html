@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>Praktikum 09 — Host/Server Hardening</title>
+<style>
+:root{
+  --bg:#0b1220;--panel:#111c2e;--panel2:#16243a;--line:#263750;
+  --text:#edf4ff;--muted:#a8b8ce;--green:#61e6a6;--cyan:#6bdcff;
+  --yellow:#ffd479;--red:#ff8f9b;--radius:18px;--shadow:0 18px 50px #0005;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:
+ radial-gradient(900px 500px at 90% -10%,#164d5945,transparent 60%),
+ radial-gradient(700px 450px at -10% 20%,#304b8740,transparent 60%),var(--bg);
+ color:var(--text);font:15px/1.65 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+.wrap{width:min(1120px,calc(100% - 32px));margin:auto}
+.topbar{position:sticky;top:0;z-index:20;background:#0b1220eF;backdrop-filter:blur(16px);border-bottom:1px solid #263750}
+.topinner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}
+.brandmark{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--green),var(--cyan));display:grid;place-items:center;color:#09202a;font-weight:950}
+.nav{display:flex;gap:7px;flex-wrap:wrap}
+.nav a{font-size:12px;color:var(--muted);padding:7px 10px;border-radius:999px}
+.nav a:hover{background:var(--panel2);color:var(--text);text-decoration:none}
+.hero{padding:54px 0 30px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #61e6a622;border-radius:50%;right:3%;top:15px;box-shadow:0 0 0 30px #61e6a20b,0 0 0 60px #61e6a208;animation:orbit 16s linear infinite;pointer-events:none}
+@keyframes orbit{to{transform:rotate(360deg)}}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #61e6a255;background:#61e6a110;color:var(--green);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 #61e6a9;animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px #61e6a900}100%{box-shadow:0 0 0 0 #61e6a900}}
+h1{font-size:clamp(38px,6vw,66px);line-height:1.03;letter-spacing:-2px;margin:18px 0 14px;max-width:780px}
+.gradient{background:linear-gradient(90deg,#fff,var(--green),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:17px;color:var(--muted);max-width:720px}
+.pills{display:flex;gap:9px;flex-wrap:wrap;margin:22px 0}
+.pill{border:1px solid var(--line);background:#111c2eaa;color:#c9d8eb;padding:7px 11px;border-radius:999px;font-size:12px}
+.hero-grid{display:grid;grid-template-columns:1.4fr .8fr;gap:18px;align-items:stretch;margin-top:24px}
+.card{background:linear-gradient(180deg,#142239eF,#101a2a);border:1px solid var(--line);border-radius:var(--radius);padding:21px;box-shadow:var(--shadow)}
+.card h2,.card h3{margin-top:0}
+.terminal-art{background:#07101b;border:1px solid #29425c;border-radius:14px;padding:15px;min-height:170px;font:13px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;color:#b8cbe0;position:relative;overflow:hidden}
+.termhead{display:flex;gap:6px;margin-bottom:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:#f17d86}.dot:nth-child(2){background:#ffd479}.dot:nth-child(3){background:#61e6a6}
+.prompt{color:var(--green)}.cursor{display:inline-block;width:8px;height:15px;background:var(--green);vertical-align:middle;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px}
+.stat{padding:12px;background:#ffffff08;border:1px solid #ffffff12;border-radius:12px}
+.stat b{display:block;font-size:19px;color:var(--green)}
+.stat span{font-size:11px;color:var(--muted)}
+section{padding:24px 0}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:16px}
+.kicker{color:var(--green);font-size:11px;text-transform:uppercase;letter-spacing:1.2px;font-weight:900}
+h2{font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:-.7px;margin:5px 0}
+.sub{color:var(--muted);margin:0;max-width:730px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.concept{padding:17px;border-radius:15px;background:#142239b8;border:1px solid var(--line);transition:.25s}
+.concept:hover{transform:translateY(-4px);border-color:#61e6a877}
+.icon{width:38px;height:38px;border-radius:12px;background:#61e6a619;color:var(--green);display:grid;place-items:center;font-size:19px;margin-bottom:10px}
+.concept h3{font-size:16px;margin:0 0 6px}.concept p{font-size:13px;color:var(--muted);margin:0}
+.notice{border:1px solid #ffd47955;background:#ffd47912;border-radius:14px;padding:14px 16px;color:#f8e3b8;margin:15px 0}
+.notice strong{color:var(--yellow)}
+.good{border:1px solid #61e6a644;background:#61e6a10d;border-radius:14px;padding:14px 16px;color:#c9f8df;margin:15px 0}
+.student{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field label{display:block;color:#c8d7e9;font-weight:700;font-size:12px;margin-bottom:6px}
+.field input,.field textarea{width:100%;background:#091321;border:1px solid #30445e;border-radius:11px;padding:12px 13px;color:var(--text);outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #61e6a91a}
+.field textarea{min-height:90px;resize:vertical}
+.filename{font:12px ui-monospace,monospace;color:var(--green);background:#06101a;padding:10px 12px;border-radius:9px;overflow-wrap:anywhere}
+.btn{border:0;border-radius:11px;padding:11px 15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.2s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn-primary{background:linear-gradient(100deg,var(--green),var(--cyan));color:#071521}
+.btn-secondary{background:#1d304a;color:var(--text);border:1px solid #38516f}
+.btn-ghost{background:transparent;color:var(--cyan);border:1px solid #41617c}
+.btn-small{font-size:12px;padding:7px 10px;border-radius:8px}
+.step{border:1px solid var(--line);background:#111c2eeb;border-radius:17px;margin:13px 0;overflow:hidden;transition:.25s}
+.step.done{border-color:#61e6a977;box-shadow:0 0 0 1px #61e6a911}
+.stephead{display:flex;align-items:center;gap:13px;padding:16px 18px;cursor:pointer}
+.num{width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:#1e3550;color:var(--cyan);display:grid;place-items:center;font-weight:900}
+.step.done .num{background:#61e6a622;color:var(--green)}
+.step-title{flex:1}.step-title b{display:block}.step-title small{color:var(--muted)}
+.chev{color:var(--muted);transition:.2s}
+.step.open .chev{transform:rotate(180deg)}
+.stepbody{display:none;padding:0 18px 19px 65px}
+.step.open .stepbody{display:block;animation:slide .25s ease}
+@keyframes slide{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.stepbody p{color:#c2d1e4}
+.codebox{position:relative;background:#050d17;border:1px solid #233a53;border-radius:12px;margin:11px 0;overflow:hidden}
+.codebar{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:#101e30;border-bottom:1px solid #233a53;color:#8fa6c0;font-size:11px}
+pre{margin:0;padding:13px 15px;overflow-x:auto;color:#c7f5df;font:13px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+.inlinecode{font:12px ui-monospace,monospace;background:#20324a;color:#c7f5df;padding:2px 5px;border-radius:5px}
+.expected{border-left:3px solid var(--green);background:#61e6a10d;padding:10px 13px;margin:10px 0;border-radius:0 9px 9px 0;font-size:13px;color:#cdebdc}
+.why{border-left:3px solid var(--cyan);background:#6bdcff0d;padding:10px 13px;margin:10px 0;border-radius:0 9px 9px 0;font-size:13px;color:#d0eaf5}
+.stepfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.stepfoot label{font-size:13px;color:#c9d8e9;display:flex;align-items:center;gap:8px}
+input[type=checkbox]{accent-color:#61e6a6;width:17px;height:17px}
+.progress-wrap{background:#091321;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0 20px}
+.progress-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:8px}
+.progress-track{height:9px;background:#26364d;border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan));border-radius:99px;transition:width .35s}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px;margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:540px;font-size:13px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}
+th{background:#1a2a40;color:#d8e7f7}
+td{color:#b9c9dc}tr:last-child td{border-bottom:0}
+.quiz{background:#132139;border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0}
+.quiz p{font-weight:750;margin:0 0 10px}
+.quiz label{display:block;padding:7px 9px;border-radius:8px;color:#c4d3e6;font-size:13px}
+.quiz label:hover{background:#ffffff08}
+.quiz-result{font-size:13px;margin-top:10px;color:var(--green);min-height:20px}
+.tasklist{display:grid;gap:9px}
+.taskitem{display:flex;align-items:flex-start;gap:10px;background:#101c2e;border:1px solid var(--line);padding:11px 12px;border-radius:11px;color:#c6d5e8;font-size:13px}
+.taskitem input{margin-top:3px}
+.footer{padding:35px 0 55px;color:var(--muted);font-size:12px}
+.small{font-size:12px;color:var(--muted)}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:#e5fff1;color:#092219;padding:10px 15px;border-radius:10px;font-weight:800;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:780px){.hero-grid,.grid3{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.nav{display:none}.hero{padding-top:38px}.stepbody{padding-left:18px}.student{grid-template-columns:1fr}.hero:after{right:-160px}.section-head{display:block}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topinner">
+    <div class="brand"><span class="brandmark">⌘</span><span>CYBER LAB <span style="color:var(--green)">/ 09</span></span></div>
+    <nav class="nav">
+      <a href="#materi">Materi</a><a href="#akses">Mulai</a><a href="#praktik">Praktik</a><a href="#tugas">Tugas</a><a href="#laporan">Unduh laporan</a>
+    </nav>
+    <a class="btn btn-secondary btn-small" href="https://vulntech.com/online-linux-terminal/" target="_blank" rel="noopener">Buka terminal ↗</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero" id="atas">
+    <div class="eyebrow"><span class="pulse"></span> Pertemuan 09 · Sub-CPMK 7</div>
+    <h1>Host / Server<br><span class="gradient">Hardening Lab</span></h1>
+    <p class="lead">Belajar mengamankan host Linux melalui konfigurasi akun, hak akses file, layanan, firewall, pembaruan sistem, dan perlindungan endpoint. Ikuti langkahnya satu per satu—tidak perlu pengalaman Linux sebelumnya.</p>
+    <div class="pills">
+      <span class="pill">◉ Browser only</span><span class="pill">↗ Tanpa instalasi</span><span class="pill">✓ Tanpa registrasi</span><span class="pill">⏱ ± 60–90 menit</span>
+    </div>
+    <div class="hero-grid">
+      <div class="card">
+        <div class="kicker">Misi praktikum</div>
+        <h2 style="margin-top:7px">Buat server lebih aman.</h2>
+        <p class="sub">Kamu akan memeriksa kondisi awal, menerapkan prinsip <em>least privilege</em>, mengunci file sensitif, lalu mengevaluasi layanan dan kontrol keamanan lainnya.</p>
+        <div class="stats">
+          <div class="stat"><b>6</b><span>area kontrol</span></div>
+          <div class="stat"><b>7</b><span>langkah praktik</span></div>
+          <div class="stat"><b>1</b><span>laporan Markdown</span></div>
+        </div>
+      </div>
+      <div class="terminal-art" aria-label="Ilustrasi terminal">
+        <div class="termhead"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+        <div><span class="prompt">student@vulntech:~$</span> whoami</div>
+        <div>student</div>
+        <div><span class="prompt">student@vulntech:~$</span> sudo -l</div>
+        <div>User student may run administrative commands.</div>
+        <div><span class="prompt">student@vulntech:~$</span> <span class="cursor"></span></div>
+        <div style="position:absolute;bottom:10px;right:13px;color:#68839e;font-size:10px">DEBIAN · WEB TERMINAL</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="identitas">
+    <div class="section-head"><div><div class="kicker">Sebelum mulai</div><h2>Identitas mahasiswa</h2><p class="sub">Isi nama dan NPM. Data ini otomatis dimasukkan ke laporan yang akan diunduh.</p></div></div>
+    <div class="card">
+      <div class="student">
+        <div class="field"><label for="studentName">Nama lengkap mahasiswa *</label><input id="studentName" autocomplete="name" placeholder="Contoh: Komang Dwi Putri"></div>
+        <div class="field"><label for="studentNpm">NPM / NIM *</label><input id="studentNpm" inputmode="text" placeholder="Contoh: 2405551001"></div>
+      </div>
+      <div style="margin-top:13px"><div class="small" style="margin-bottom:6px">Nama file laporan otomatis:</div><div class="filename" id="filenamePreview">nama-mahasiswa_NPM.md</div></div>
+    </div>
+  </section>
+
+  <section id="materi">
+    <div class="section-head"><div><div class="kicker">01 · Pahami konsep</div><h2>Apa itu hardening?</h2><p class="sub">Hardening adalah proses mengurangi celah dan permukaan serangan dengan mengatur sistem agar hanya menjalankan fungsi dan memberikan akses yang benar-benar diperlukan.</p></div></div>
+    <div class="grid2">
+      <article class="concept"><div class="icon">🛡</div><h3>Host / Server Hardening</h3><p>Mengamankan sistem operasi dan layanan melalui konfigurasi, pembaruan, pembatasan akses, serta pengurangan komponen yang tidak diperlukan.</p></article>
+      <article class="concept"><div class="icon">🔑</div><h3>Least Privilege</h3><p>Setiap akun hanya memperoleh hak minimum untuk menyelesaikan tugasnya. Akun biasa tidak perlu menjadi administrator.</p></article>
+      <article class="concept"><div class="icon">⚙</div><h3>Secure Configuration</h3><p>Menetapkan konfigurasi yang aman, misalnya permission file yang tepat, layanan yang diperlukan saja, dan aturan firewall yang sesuai.</p></article>
+      <article class="concept"><div class="icon">🧬</div><h3>Endpoint Protection</h3><p>Melindungi host melalui antivirus/anti-malware atau EDR, pembaruan signature, pemantauan, dan penanganan peringatan.</p></article>
+    </div>
+    <div class="good"><strong>Ingat:</strong> hardening bukan sekadar menjalankan banyak perintah. Setiap kontrol harus punya alasan, diterapkan sesuai fungsi server, lalu diverifikasi.</div>
+  </section>
+
+  <section id="akses">
+    <div class="section-head"><div><div class="kicker">02 · Persiapan</div><h2>Masuk ke terminal VulnTech</h2><p class="sub">Kita menggunakan Debian Linux yang berjalan di browser. Tidak perlu memasang VirtualBox, VMware, atau membuat akun.</p></div></div>
+    <div class="card">
+      <ol style="padding-left:20px;color:#c5d5e8">
+        <li>Buka halaman terminal VulnTech melalui tombol di bawah.</li>
+        <li>Tunggu proses pemuatan pertama selesai. Unduhan awal sekitar 20 MB dan dapat tersimpan di cache browser.</li>
+        <li>Klik area terminal, lalu ketik perintah yang tersedia di handout.</li>
+        <li>Jika terminal meminta password untuk <code class="inlinecode">sudo</code>, masukkan <code class="inlinecode">student</code>. Karakter password tidak terlihat saat diketik—itu normal.</li>
+        <li>Tidak perlu login untuk mencoba terminal. Login hanya diperlukan jika ingin menyimpan progres kursus.</li>
+      </ol>
+      <div class="notice"><strong>Catatan:</strong> pastikan membuka halaman <em>Online Linux Terminal</em>, bukan halaman login untuk menyimpan progres. Gunakan mesin latihan ini saja; jangan memasukkan password atau data pribadi sungguhan.</div>
+      <a class="btn btn-primary" href="https://vulntech.com/online-linux-terminal/" target="_blank" rel="noopener">Buka VulnTech Online Linux Terminal ↗</a>
+      <a class="btn btn-ghost" href="https://vulntech.com/tutorials/linux-hardening/" target="_blank" rel="noopener" style="margin-left:7px">Lihat kursus Linux Hardening ↗</a>
+    </div>
+  </section>
+
+  <section id="praktik">
+    <div class="section-head"><div><div class="kicker">03 · Hands-on lab</div><h2>Praktik hardening langkah demi langkah</h2><p class="sub">Buka terminal di tab lain. Salin perintah dari setiap kotak, jalankan satu per satu, lalu cocokkan hasilnya.</p></div></div>
+    <div class="progress-wrap">
+      <div class="progress-meta"><span>Progres praktikum</span><strong id="progressText">0 dari 7 langkah selesai · 0%</strong></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <article class="step open" data-step="1">
+      <div class="stephead" role="button" tabindex="0" aria-expanded="true"><span class="num">01</span><span class="step-title"><b>Identifikasi kondisi awal host</b><small>Kenali OS, kernel, akun, dan hak akses</small></span><span class="chev">⌄</span></div>
+      <div class="stepbody">
+        <p>Sebelum mengubah konfigurasi, catat kondisi awal server. Jalankan perintah berikut satu per satu.</p>
+        <div class="codebox"><div class="codebar"><span>Identitas dan sistem</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>whoami
+hostname
+cat /etc/os-release
+uname -r</pre></div>
+        <div class="codebox"><div class="codebar"><span>Akun dan hak akses</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>id
+groups
+sudo -l</pre></div>
+        <div class="expected"><b>Hasil yang diharapkan:</b> pengguna awal biasanya <code class="inlinecode">student</code>, distribusi Debian, informasi kernel, grup akun, dan daftar hak sudo. Password sudo: <code class="inlinecode">student</code>.</div>
+        <div class="why"><b>Alasan kontrol:</b> administrator harus mengetahui kondisi awal sebelum memutuskan perubahan. Audit awal juga menjadi pembanding setelah hardening.</div>
+        <div class="stepfoot"><label><input type="checkbox" class="stepcheck"> Saya sudah menjalankan dan mencatat hasilnya</label></div>
+      </div>
+    </article>
+
+    <article class="step" data-step="2">
+      <div class="stephead" role="button" tabindex="0" aria-expanded="false"><span class="num">02</span><span class="step-title"><b>Terapkan least privilege</b><small>Buat akun kerja tanpa hak administrator</small></span><span class="chev">⌄</span></div>
+      <div class="stepbody">
+        <p>Kita membuat grup kerja <code class="inlinecode">webops</code> dan akun <code class="inlinecode">operator1</code>. Akun tersebut hanya menjadi anggota grup kerja, bukan grup administrator.</p>
+        <div class="codebox"><div class="codebar"><span>Buat grup dan akun</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>sudo groupadd --force webops
+sudo useradd --create-home --shell /bin/bash operator1
+sudo usermod --append --groups webops operator1</pre></div>
+        <div class="codebox"><div class="codebar"><span>Verifikasi akun</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>id operator1
+getent group sudo</pre></div>
+        <div class="expected"><b>Hasil yang diharapkan:</b> perintah <code class="inlinecode">id operator1</code> menampilkan grup <code class="inlinecode">webops</code>. Pastikan nama <code class="inlinecode">operator1</code> tidak tercantum sebagai anggota grup <code class="inlinecode">sudo</code>.</div>
+        <div class="why"><b>Alasan kontrol:</b> akun operasional tidak perlu memiliki hak root. Jika akun biasa disalahgunakan, dampak terhadap sistem dapat dibatasi.</div>
+        <div class="notice"><strong>Jika muncul “user already exists”:</strong> akun mungkin sudah pernah dibuat. Jangan ulangi <code class="inlinecode">useradd</code>; lanjutkan dengan pemeriksaan <code class="inlinecode">id operator1</code>. Jika lingkungan tidak lagi bersih, tekan Reset pada terminal dan mulai kembali.</div>
+        <div class="stepfoot"><label><input type="checkbox" class="stepcheck"> Saya sudah membuat dan memeriksa akun</label></div>
+      </div>
+    </article>
+
+    <article class="step" data-step="3">
+      <div class="stephead" role="button" tabindex="0" aria-expanded="false"><span class="num">03</span><span class="step-title"><b>Amankan direktori dan file sensitif</b><small>Atur owner, group, dan permission</small></span><span class="chev">⌄</span></div>
+      <div class="stepbody">
+        <p>Buat file simulasi yang hanya boleh dibaca oleh root dan anggota grup <code class="inlinecode">webops</code>.</p>
+        <div class="codebox"><div class="codebar"><span>Buat direktori dan file</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>sudo mkdir -p /opt/hardening-lab
+echo "Dokumen internal tim webops" | sudo tee /opt/hardening-lab/rahasia.txt</pre></div>
+        <div class="codebox"><div class="codebar"><span>Atur kepemilikan dan permission</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>sudo chown root:webops /opt/hardening-lab
+sudo chmod 750 /opt/hardening-lab
+sudo chown root:webops /opt/hardening-lab/rahasia.txt
+sudo chmod 640 /opt/hardening-lab/rahasia.txt</pre></div>
+        <div class="codebox"><div class="codebar"><span>Periksa konfigurasi</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>ls -ld /opt/hardening-lab
+ls -l /opt/hardening-lab/rahasia.txt
+sudo -u operator1 cat /opt/hardening-lab/rahasia.txt
+sudo -u nobody cat /opt/hardening-lab/rahasia.txt</pre></div>
+        <div class="expected"><b>Hasil yang diharapkan:</b> direktori menunjukkan permission <code class="inlinecode">drwxr-x---</code> (750), file menunjukkan <code class="inlinecode">-rw-r-----</code> (640). <code class="inlinecode">operator1</code> dapat membaca file, sedangkan <code class="inlinecode">nobody</code> seharusnya mendapat <em>Permission denied</em>.</div>
+        <div class="why"><b>Alasan kontrol:</b> permission 750 memberi akses penuh kepada pemilik, akses baca/masuk kepada grup, dan tidak memberi akses kepada pengguna lain. Permission 640 memberi pemilik hak baca/tulis dan grup hak baca saja.</div>
+        <div class="stepfoot"><label><input type="checkbox" class="stepcheck"> Saya sudah mengatur dan menguji permission</label></div>
+      </div>
+    </article>
+
+    <article class="step" data-step="4">
+      <div class="stephead" role="button" tabindex="0" aria-expanded="false"><span class="num">04</span><span class="step-title"><b>Audit layanan dan port jaringan</b><small>Identifikasi layanan yang berjalan dan port yang mendengarkan</small></span><span class="chev">⌄</span></div>
+      <div class="stepbody">
+        <p>Layanan yang tidak diperlukan dapat memperbesar <em>attack surface</em>. Pertama, inventarisasi dahulu—jangan langsung mematikan layanan yang belum diketahui fungsinya.</p>
+        <div class="codebox"><div class="codebar"><span>Layanan aktif</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>systemctl list-units --type=service --state=running --no-pager
+systemctl list-unit-files --type=service --state=enabled --no-pager</pre></div>
+        <div class="codebox"><div class="codebar"><span>Port yang listening</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>sudo ss -tulpn</pre></div>
+        <div class="expected"><b>Hasil yang diharapkan:</b> daftar service aktif/diaktifkan dan port yang sedang listening. Catat layanan atau port yang tidak dapat dijelaskan fungsinya.</div>
+        <div class="why"><b>Alasan kontrol:</b> layanan yang tidak dibutuhkan sebaiknya dinonaktifkan setelah fungsi dan dampaknya diverifikasi. Jangan mematikan SSH atau layanan sistem secara sembarangan.</div>
+        <div class="notice"><strong>Jika systemctl tidak tersedia:</strong> catat pesan error dan gunakan <code class="inlinecode">ps aux</code> untuk melihat proses. Ketersediaan systemd dapat bergantung pada lingkungan browser.</div>
+        <div class="stepfoot"><label><input type="checkbox" class="stepcheck"> Saya sudah memeriksa layanan dan port</label></div>
+      </div>
+    </article>
+
+    <article class="step" data-step="5">
+      <div class="stephead" role="button" tabindex="0" aria-expanded="false"><span class="num">05</span><span class="step-title"><b>Periksa firewall</b><small>Evaluasi kontrol lalu lintas jaringan</small></span><span class="chev">⌄</span></div>
+      <div class="stepbody">
+        <p>Firewall membatasi koneksi masuk dan/atau keluar berdasarkan aturan. Periksa apakah UFW atau nftables tersedia di lingkungan latihan.</p>
+        <div class="codebox"><div class="codebar"><span>Cek ketersediaan dan status UFW</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>command -v ufw
+sudo ufw status verbose</pre></div>
+        <div class="codebox"><div class="codebar"><span>Alternatif: cek nftables</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>command -v nft
+sudo nft list ruleset</pre></div>
+        <div class="expected"><b>Hasil yang diharapkan:</b> catat apakah UFW/nft tersedia dan apa status atau aturan yang ditampilkan. Jika perintah tidak tersedia atau ditolak oleh sandbox, catat sebagai keterbatasan lingkungan.</div>
+        <div class="why"><b>Alasan kontrol:</b> hanya port dan layanan yang dibutuhkan yang seharusnya dapat diakses. Aturan firewall harus mengikuti kebutuhan layanan dan kebijakan jaringan.</div>
+        <div class="notice"><strong>Keamanan lab:</strong> jangan menjalankan <code class="inlinecode">ufw enable</code>, menghapus ruleset, atau mengubah aturan jaringan pada sesi ini. Kita melakukan pemeriksaan karena perubahan firewall dapat memutus akses terminal browser.</div>
+        <div class="stepfoot"><label><input type="checkbox" class="stepcheck"> Saya sudah memeriksa firewall atau mencatat keterbatasannya</label></div>
+      </div>
+    </article>
+
+    <article class="step" data-step="6">
+      <div class="stephead" role="button" tabindex="0" aria-expanded="false"><span class="num">06</span><span class="step-title"><b>Periksa patch management</b><small>Identifikasi paket yang membutuhkan pembaruan</small></span><span class="chev">⌄</span></div>
+      <div class="stepbody">
+        <p>Patch management membantu memastikan sistem dan aplikasi memperoleh perbaikan bug serta pembaruan keamanan.</p>
+        <div class="codebox"><div class="codebar"><span>Perbarui indeks paket dan periksa update</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>sudo apt update
+apt list --upgradable</pre></div>
+        <div class="codebox"><div class="codebar"><span>Simulasikan upgrade</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>sudo apt-get -s upgrade</pre></div>
+        <div class="expected"><b>Hasil yang diharapkan:</b> daftar paket yang dapat diperbarui atau informasi bahwa tidak ada paket yang perlu di-upgrade. Opsi <code class="inlinecode">-s</code> menjalankan simulasi, bukan memasang pembaruan.</div>
+        <div class="why"><b>Alasan kontrol:</b> pembaruan membantu menutup kerentanan yang sudah diketahui. Dalam server produksi, jadwalkan patch setelah menilai kompatibilitas, backup, dan dampak layanan.</div>
+        <div class="notice"><strong>Jika apt gagal:</strong> kemungkinan jaringan atau repository tidak tersedia pada sesi. Catat error-nya; jangan menganggap sistem sudah sepenuhnya diperbarui.</div>
+        <div class="stepfoot"><label><input type="checkbox" class="stepcheck"> Saya sudah memeriksa paket yang perlu diperbarui</label></div>
+      </div>
+    </article>
+
+    <article class="step" data-step="7">
+      <div class="stephead" role="button" tabindex="0" aria-expanded="false"><span class="num">07</span><span class="step-title"><b>Kenali endpoint protection dan verifikasi akhir</b><small>Periksa antivirus dan rangkum kontrol</small></span><span class="chev">⌄</span></div>
+      <div class="stepbody">
+        <p>Endpoint protection dapat berupa antivirus/anti-malware atau EDR. Pada praktik ini, periksa apakah ClamAV tersedia tanpa harus memasang paket tambahan.</p>
+        <div class="codebox"><div class="codebar"><span>Periksa ClamAV</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>if command -v clamscan >/dev/null 2>&1; then
+  clamscan --version
+else
+  echo "ClamAV belum terpasang pada image latihan"
+fi</pre></div>
+        <p>Terakhir, verifikasi kembali konfigurasi yang sudah dibuat:</p>
+        <div class="codebox"><div class="codebar"><span>Verifikasi hardening</span><button class="btn btn-secondary btn-small copy">Salin perintah</button></div><pre>id operator1
+ls -ld /opt/hardening-lab
+ls -l /opt/hardening-lab/rahasia.txt
+sudo -u operator1 cat /opt/hardening-lab/rahasia.txt</pre></div>
+        <div class="expected"><b>Hasil yang diharapkan:</b> akun operasional tidak menjadi administrator, direktori/file memiliki permission sesuai rancangan, dan akses baca diberikan hanya kepada grup yang ditentukan.</div>
+        <div class="why"><b>Alasan kontrol:</b> perlindungan endpoint membantu mendeteksi malware, sedangkan verifikasi akhir membuktikan bahwa konfigurasi hardening benar-benar diterapkan.</div>
+        <div class="stepfoot"><label><input type="checkbox" class="stepcheck"> Saya sudah memeriksa endpoint protection dan verifikasi akhir</label></div>
+      </div>
+    </article>
+  </section>
+
+  <section id="ringkasan">
+    <div class="section-head"><div><div class="kicker">04 · Cek pemahaman</div><h2>Ringkasan kontrol keamanan</h2><p class="sub">Gunakan tabel ini sebagai acuan saat menyusun analisis.</p></div></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Kontrol</th><th>Contoh penerapan</th><th>Alasan keamanan</th></tr></thead>
+        <tbody>
+          <tr><td>Least privilege</td><td>Akun operator tanpa hak sudo</td><td>Membatasi dampak penyalahgunaan akun</td></tr>
+          <tr><td>File permission</td><td>Direktori 750, file 640</td><td>Mencegah akses tidak sah</td></tr>
+          <tr><td>Service management</td><td>Inventarisasi layanan dan port</td><td>Mengurangi attack surface</td></tr>
+          <tr><td>Firewall</td><td>Memeriksa UFW/nftables</td><td>Membatasi lalu lintas jaringan</td></tr>
+          <tr><td>Patch management</td><td>apt update dan cek upgrade</td><td>Menutup kerentanan yang diketahui</td></tr>
+          <tr><td>Endpoint protection</td><td>Antivirus/EDR dan pembaruan signature</td><td>Mendeteksi dan merespons malware</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="kuis">
+    <div class="section-head"><div><div class="kicker">05 · Mini kuis</div><h2>Uji pemahamanmu</h2><p class="sub">Pilih satu jawaban untuk setiap pertanyaan, lalu periksa hasilnya.</p></div></div>
+    <div class="quiz" data-answer="b"><p>1. Apa tujuan utama prinsip least privilege?</p>
+      <label><input type="radio" name="q1" value="a"> Memberikan akses administrator kepada semua pengguna</label>
+      <label><input type="radio" name="q1" value="b"> Memberikan hak akses minimum sesuai kebutuhan</label>
+      <label><input type="radio" name="q1" value="c"> Menghapus seluruh akun pengguna</label>
+    </div>
+    <div class="quiz" data-answer="c"><p>2. Apa arti permission file 640?</p>
+      <label><input type="radio" name="q2" value="a"> Semua pengguna dapat membaca dan menulis</label>
+      <label><input type="radio" name="q2" value="b"> Pemilik hanya dapat membaca</label>
+      <label><input type="radio" name="q2" value="c"> Pemilik baca/tulis, grup baca, pengguna lain tidak memiliki akses</label>
+    </div>
+    <div class="quiz" data-answer="a"><p>3. Apa tindakan yang tepat sebelum menonaktifkan suatu service?</p>
+      <label><input type="radio" name="q3" value="a"> Memeriksa fungsi dan dampaknya terlebih dahulu</label>
+      <label><input type="radio" name="q3" value="b"> Langsung mematikan semua service</label>
+      <label><input type="radio" name="q3" value="c"> Menghapus semua file konfigurasi</label>
+    </div>
+    <button class="btn btn-primary" id="checkQuiz">Periksa jawaban</button>
+    <div class="quiz-result" id="quizResult" aria-live="polite"></div>
+  </section>
+
+  <section id="tugas">
+    <div class="section-head"><div><div class="kicker">06 · Tugas individu</div><h2>Analisis hasil hardening</h2><p class="sub">Buat laporan singkat berdasarkan hasil praktik. Tidak perlu menulis ulang seluruh tutorial.</p></div></div>
+    <div class="card">
+      <h3 style="margin-bottom:7px">Instruksi tugas</h3>
+      <ol style="color:#c5d5e8;padding-left:20px">
+        <li>Lakukan praktik pada terminal VulnTech sesuai langkah 1–7.</li>
+        <li>Catat hasil penting: akun/grup, permission file, layanan/port, status firewall, paket yang dapat diperbarui, dan status endpoint protection.</li>
+        <li>Pilih minimal <b>tiga kontrol</b> yang menurutmu paling penting. Jelaskan alasan dan risiko yang dikurangi.</li>
+        <li>Tulis kesimpulan singkat tentang kondisi host setelah praktik.</li>
+        <li>Unduh laporan dalam format Markdown (<code class="inlinecode">.md</code>) menggunakan generator di bawah.</li>
+      </ol>
+      <div class="notice"><strong>Bukti praktik:</strong> lampirkan 3–5 screenshot terminal yang paling relevan di LMS jika diminta dosen. Jangan memasukkan password atau data rahasia ke screenshot.</div>
+      <h3>Checklist pengumpulan</h3>
+      <div class="tasklist" id="submissionChecks">
+        <label class="taskitem"><input type="checkbox"> Identitas nama dan NPM sudah benar</label>
+        <label class="taskitem"><input type="checkbox"> Praktik akun dan least privilege sudah dilakukan</label>
+        <label class="taskitem"><input type="checkbox"> Bukti permission direktori/file sudah dicatat</label>
+        <label class="taskitem"><input type="checkbox"> Hasil audit layanan, firewall, dan patch sudah dicatat</label>
+        <label class="taskitem"><input type="checkbox"> Analisis minimal tiga kontrol dan kesimpulan sudah ditulis</label>
+        <label class="taskitem"><input type="checkbox"> File Markdown dan screenshot siap dikumpulkan</label>
+      </div>
+    </div>
+  </section>
+
+  <section id="laporan">
+    <div class="section-head"><div><div class="kicker">07 · Generator laporan</div><h2>Unduh laporan praktikum (.md)</h2><p class="sub">Isi ringkasan hasil dan analisis. Nama serta NPM akan otomatis masuk ke isi dokumen dan nama file.</p></div></div>
+    <div class="card">
+      <div class="grid2">
+        <div class="field"><label for="finding">Hasil penting yang kamu temukan</label><textarea id="finding" placeholder="Contoh: operator1 menjadi anggota webops dan tidak tercantum dalam grup sudo. File rahasia memiliki permission 640."></textarea></div>
+        <div class="field"><label for="controls">Tiga kontrol dan alasan penerapannya</label><textarea id="controls" placeholder="1. Least privilege: ...&#10;2. File permission: ...&#10;3. Service/firewall/patch: ..."></textarea></div>
+        <div class="field"><label for="limitations">Kendala atau kontrol yang tidak tersedia</label><textarea id="limitations" placeholder="Contoh: UFW tidak terpasang pada image latihan; status dicatat dan tidak dilakukan perubahan firewall."></textarea></div>
+        <div class="field"><label for="conclusion">Kesimpulan singkat</label><textarea id="conclusion" placeholder="Tuliskan kondisi host setelah praktik dan hal yang masih perlu ditingkatkan."></textarea></div>
+      </div>
+      <div class="good" style="margin-top:15px">Laporan dibuat langsung di browser. Nama, NPM, dan jawaban tidak dikirim ke server oleh handout ini.</div>
+      <button class="btn btn-primary" id="downloadReport">⬇ Unduh laporan Markdown</button>
+      <p class="small" id="downloadStatus" aria-live="polite">Lengkapi nama dan NPM sebelum mengunduh.</p>
+    </div>
+  </section>
+
+  <section id="referensi">
+    <div class="section-head"><div><div class="kicker">Referensi & bantuan</div><h2>Pelajari lebih lanjut</h2></div></div>
+    <div class="card">
+      <ul style="color:#c5d5e8;padding-left:20px">
+        <li><a href="https://vulntech.com/online-linux-terminal/" target="_blank" rel="noopener">VulnTech — Online Linux Terminal</a> (Debian di browser, tanpa registrasi).</li>
+        <li><a href="https://vulntech.com/tutorials/learn-linux/" target="_blank" rel="noopener">VulnTech — Learn Linux</a> (materi dasar terminal, permission, user, paket, jaringan, dan systemd).</li>
+        <li><a href="https://vulntech.com/tutorials/linux-hardening/" target="_blank" rel="noopener">VulnTech — Linux Hardening</a> (latihan audit dan penguatan konfigurasi Linux).</li>
+      </ul>
+      <p class="small">Lingkungan browser dapat memiliki batasan tertentu. Jika suatu perintah tidak tersedia, catat hasil dan pesan error-nya—jangan mengarang hasil atau memaksakan perubahan yang dapat memutus sesi.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer wrap">
+  <hr>
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <span>Keamanan Komputer dan Jaringan · Pertemuan 09</span>
+    <a href="#atas">Kembali ke atas ↑</a>
+  </div>
+  <p>Materi praktikum untuk pembelajaran pada lingkungan latihan yang diizinkan. Terapkan teknik hardening hanya pada sistem yang kamu miliki atau yang telah memberi izin.</p>
+</footer>
+<div class="toast" id="toast" role="status">Perintah disalin</div>
+
+<script>
+(function(){
+  const $ = (s,root=document)=>root.querySelector(s);
+  const $$ = (s,root=document)=>Array.from(root.querySelectorAll(s));
+  const toast = $('#toast');
+  let toastTimer;
+  function notify(msg){
+    toast.textContent=msg;toast.classList.add('show');
+    clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),1800);
+  }
+
+  // Expand/collapse practice steps
+  $$('.stephead').forEach(head=>{
+    const toggle=()=>{
+      const step=head.closest('.step');
+      step.classList.toggle('open');
+      head.setAttribute('aria-expanded',step.classList.contains('open')?'true':'false');
+    };
+    head.addEventListener('click',toggle);
+    head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+  });
+
+  // Copy commands
+  $$('.copy').forEach(btn=>{
+    btn.addEventListener('click',async()=>{
+      const code=$('pre',btn.closest('.codebox')).innerText;
+      try{
+        await navigator.clipboard.writeText(code);
+        notify('Perintah berhasil disalin');
+      }catch(e){
+        const ta=document.createElement('textarea');ta.value=code;document.body.appendChild(ta);ta.select();
+        try{document.execCommand('copy');notify('Perintah berhasil disalin');}catch(_){notify('Salin manual dari kotak perintah');}
+        ta.remove();
+      }
+    });
+  });
+
+  // Progress
+  const checks=$$('.stepcheck');
+  function updateProgress(){
+    const n=checks.filter(c=>c.checked).length;
+    const pct=Math.round(n/checks.length*100);
+    $('#progressFill').style.width=pct+'%';
+    $('#progressText').textContent=`${n} dari ${checks.length} langkah selesai · ${pct}%`;
+    checks.forEach(c=>c.closest('.step').classList.toggle('done',c.checked));
+  }
+  checks.forEach(c=>c.addEventListener('change',updateProgress));
+  updateProgress();
+
+  // Student filename preview
+  const nameInput=$('#studentName'), npmInput=$('#studentNpm');
+  function slug(s){
+    return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'mahasiswa';
+  }
+  function fileName(){
+    const n=slug(nameInput.value);
+    const npm=(npmInput.value||'NPM').trim().replace(/[^a-zA-Z0-9-]/g,'');
+    return `${n}_${npm}.md`;
+  }
+  function preview(){ $('#filenamePreview').textContent=fileName(); }
+  nameInput.addEventListener('input',preview);npmInput.addEventListener('input',preview);
+
+  // Quiz
+  $('#checkQuiz').addEventListener('click',()=>{
+    let score=0,answered=0;
+    $$('.quiz').forEach((q,i)=>{
+      const picked=$(`input[name="q${i+1}"]:checked`,q);
+      if(picked){answered++;if(picked.value===q.dataset.answer)score++;}
+    });
+    const result=$('#quizResult');
+    if(answered<3){result.textContent=`Baru ${answered}/3 soal dijawab. Lengkapi semuanya dulu.`;return;}
+    result.textContent=`Hasil: ${score}/3 benar. ${score===3?'Bagus! Kamu memahami konsep dasarnya.':'Pelajari kembali bagian materi dan coba lagi.'}`;
+  });
+
+  // Markdown report generator
+  function val(id){return ($('#'+id).value||'').trim()||'Belum diisi.';}
+  $('#downloadReport').addEventListener('click',()=>{
+    const name=nameInput.value.trim(), npm=npmInput.value.trim();
+    const status=$('#downloadStatus');
+    if(!name||!npm){
+      status.textContent='Isi nama lengkap dan NPM terlebih dahulu.';
+      (!name?nameInput:npmInput).focus();return;
+    }
+    const checked=checks.map((c,i)=>`${c.checked?'[x]':'[ ]'} Langkah ${i+1}`).join('\n');
+    const submission=$$('#submissionChecks input').map((c,i)=>`${c.checked?'[x]':'[ ]'} ${c.parentElement.innerText.trim()}`).join('\n');
+    const date=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+    const md=`# Laporan Singkat Praktikum: Host/Server Hardening
+
+**Mata Kuliah:** Keamanan Komputer dan Jaringan  
+**Pertemuan:** 9 — Host/Server Hardening  
+**Sub-CPMK:** 7 — Menerapkan baseline hardening pada host/layanan dan menjelaskan alasan setiap kontrol  
+**Nama:** ${name}  
+**NPM:** ${npm}  
+**Tanggal:** ${date}  
+**Platform:** VulnTech Online Linux Terminal (Debian)
+
+## 1. Tujuan
+Menerapkan dan mengevaluasi kontrol dasar keamanan host Linux, terutama least privilege, pengaturan permission, pemeriksaan layanan, firewall, patch management, dan endpoint protection.
+
+## 2. Ringkasan hasil praktik
+${val('finding')}
+
+## 3. Analisis kontrol keamanan
+${val('controls')}
+
+## 4. Kendala atau keterbatasan lingkungan
+${val('limitations')}
+
+## 5. Kesimpulan
+${val('conclusion')}
+
+## 6. Checklist praktik
+${checked}
+
+## 7. Checklist pengumpulan
+${submission}
+
+**Catatan:** Lampirkan 3–5 screenshot terminal sebagai bukti praktik apabila diminta pada LMS. Jangan mencantumkan password atau data rahasia.
+`;
+    const blob=new Blob([md],{type:'text/markdown;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=fileName();
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    status.textContent='Laporan berhasil dibuat: '+fileName();
+    notify('Laporan Markdown diunduh');
+  });
+})();
+</script>
+</body>
+</html>
